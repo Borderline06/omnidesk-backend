@@ -3,6 +3,7 @@ import sqlite3
 from datetime import datetime
 
 DB_PATH = os.getenv("DB_PATH", "omnidesk.db")
+ESTADOS_ACTIVOS = ('Esperando decisión', 'Esperando detalles', 'Abierto', 'Esperando técnico', 'En atención')
 
 def get_connection():
     # timeout: el bot y el suscriptor MQTT escriben en la misma BD desde hilos distintos
@@ -67,6 +68,25 @@ def init_db():
           AND t.estado = 'Resuelto'
     ''')
     
+    # Configuración editable desde el dashboard (reporte automático/manual) y bitácora de envíos
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS app_config (
+            clave TEXT PRIMARY KEY,
+            valor TEXT NOT NULL
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS reportes_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fecha TEXT NOT NULL,
+            origen TEXT NOT NULL,
+            destinatario TEXT,
+            ok INTEGER NOT NULL,
+            detalle TEXT
+        )
+    ''')
+
     conn.commit()
     conn.close()
 
@@ -178,3 +198,45 @@ def registrar_metrica_iot(servidor, temperatura, alerta):
     ''', (servidor, temperatura, alerta, fecha_actual))
     conn.commit()
     conn.close()
+
+def obtener_config(clave, default=None):
+    conn = get_connection()
+    try:
+        fila = conn.execute("SELECT valor FROM app_config WHERE clave = ?", (clave,)).fetchone()
+    finally:
+        conn.close()
+    return fila[0] if fila else default
+
+def guardar_config(clave, valor):
+    conn = get_connection()
+    try:
+        conn.execute(
+            "INSERT INTO app_config (clave, valor) VALUES (?, ?) "
+            "ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor",
+            (clave, str(valor)),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+def registrar_reporte_log(origen, destinatario, ok, detalle):
+    conn = get_connection()
+    try:
+        conn.execute(
+            "INSERT INTO reportes_log (fecha, origen, destinatario, ok, detalle) VALUES (?, ?, ?, ?, ?)",
+            (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), origen, destinatario, int(bool(ok)), detalle),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+def ultimo_reporte_log(origen):
+    """Devuelve (fecha, ok) del último envío de ese origen, o None."""
+    conn = get_connection()
+    try:
+        fila = conn.execute(
+            "SELECT fecha, ok FROM reportes_log WHERE origen = ? ORDER BY id DESC LIMIT 1", (origen,)
+        ).fetchone()
+    finally:
+        conn.close()
+    return (fila[0], bool(fila[1])) if fila else None

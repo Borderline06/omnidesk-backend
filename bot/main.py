@@ -8,6 +8,7 @@ from bot.handlers import start_command, historial_command, echo_message
 from core.db import init_db
 from core.mqtt_config import MQTT_ENABLED, MQTT_HOST, MQTT_PORT, MQTT_TOPIC
 from core.mqtt_subscriber import iniciar_suscriptor
+from core.planificador import iniciar_planificador
 
 # Configurar logs
 logging.basicConfig(
@@ -26,6 +27,10 @@ def main():
     if MQTT_ENABLED:
         iniciar_suscriptor()
         logger.info(f"Suscriptor MQTT iniciado hacia {MQTT_HOST}:{MQTT_PORT} (tópico {MQTT_TOPIC}).")
+
+    # Planificador de reportes al gerente (automático diario o bajo demanda desde el dashboard)
+    iniciar_planificador()
+    logger.info("Planificador de reportes iniciado.")
 
     # 2. Forzar el bucle de eventos
     loop = asyncio.new_event_loop()

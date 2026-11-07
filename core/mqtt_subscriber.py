@@ -4,6 +4,7 @@ import logging
 import paho.mqtt.client as mqtt
 
 from core.db import registrar_metrica_iot
+from core.iot_alertas import procesar_alerta_temperatura
 from core.mqtt_config import MQTT_HOST, MQTT_PORT, MQTT_TOPIC, TEMP_ALERTA
 
 logger = logging.getLogger(__name__)
@@ -42,6 +43,8 @@ def on_message(client, userdata, msg):
         alerta = temp > TEMP_ALERTA
         registrar_metrica_iot(servidor, temp, alerta)
         logger.info(f"IoT {servidor}: {temp}°C {'(ALERTA)' if alerta else ''} guardado en BD")
+        if alerta:
+            procesar_alerta_temperatura(servidor, temp)
     except Exception as e:
         logger.error(f"No se pudo guardar la lectura IoT: {e}")
 
