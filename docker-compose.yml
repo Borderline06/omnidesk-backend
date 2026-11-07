@@ -80,7 +80,36 @@ services:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
 
+  # TA4 - Túnel HTTPS público gratuito (Cloudflare Quick Tunnel) para que Telegram
+  # pueda llamar al webhook de n8n. La URL https://xxxx.trycloudflare.com aparece en:
+  #   docker compose logs cloudflared | findstr trycloudflare     (Windows)
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: omnidesk-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://n8n:5678
+
+  # TA4 - Orquestador n8n: agente FAQ de Telegram con IA (flujo en ./n8n/omnidesk_agente_faq.json)
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: omnidesk-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      GENERIC_TIMEZONE: America/Lima
+      TZ: America/Lima
+      N8N_SECURE_COOKIE: "false"
+      N8N_RUNNERS_ENABLED: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      # URL del túnel (sin barra final). Se copia de los logs de cloudflared a .env
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5678}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/home/node/flujos:ro
+
 volumes:
+  n8n_data:
   db_data:
   grafana_data:
   emqx_data:

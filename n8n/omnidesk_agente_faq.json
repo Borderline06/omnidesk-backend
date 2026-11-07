@@ -1,0 +1,719 @@
+{
+  "id": "hGn8d9Ab12pkI4Nr",
+  "name": "OmniDesk – Agente FAQ Telegram (TA4)",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "cc3130f9-5193-431f-beaf-60a68ff52a1d",
+      "name": "Telegram: recibir mensaje",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "426ec9aa-34e1-4b67-9942-d5d5e6fdfe4d",
+      "credentials": {
+        "telegramApi": {
+          "id": "P6QaXGH4eE4lCYP3",
+          "name": "Telegram OmniDesk FAQ"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrae los datos útiles del update de Telegram y normaliza el texto\nconst msg = $json.message ?? {};\nconst texto = (msg.text ?? '').trim();\nconst normalizado = texto\n  .toLowerCase()\n  .normalize('NFD').replace(/[̀-ͯ]/g, '')   // quita tildes\n  .replace(/[¿?¡!.,;:]/g, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\nreturn [{\n  json: {\n    chatId: msg.chat?.id,\n    nombre: msg.from?.first_name ?? 'cliente',\n    texto,\n    normalizado,\n    esTexto: texto.length > 0,          // false si envió voz, foto, sticker, etc.\n  }\n}];"
+      },
+      "id": "318906e4-9170-46c7-8540-94cbd4cbc139",
+      "name": "Normalizar mensaje",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tabla de datos del negocio (FAQ). Cada fila: intención, palabras clave y respuesta oficial.\nconst TABLA_FAQ = [\n  {\n    \"intencion\": \"horarios\",\n    \"palabras_clave\": [\n      \"horario\",\n      \"hora\",\n      \"atienden\",\n      \"abren\",\n      \"cierran\",\n      \"dias\",\n      \"sabado\",\n      \"domingo\",\n      \"feriado\",\n      \"24/7\",\n      \"24x7\"\n    ],\n    \"respuesta\": \"🕘 Horarios de OmniDesk Solutions\\n• Atención comercial: lunes a viernes de 8:00 a 18:00 y sábados de 9:00 a 13:00.\\n• Soporte técnico: según tu plan → Básico 8x5, Profesional 12x6 y Empresarial 24x7 (incluye feriados).\\n• El bot de reportes de incidencias funciona las 24 horas.\"\n  },\n  {\n    \"intencion\": \"precios\",\n    \"palabras_clave\": [\n      \"precio\",\n      \"costo\",\n      \"cuesta\",\n      \"cuanto\",\n      \"plan\",\n      \"planes\",\n      \"tarifa\",\n      \"mensualidad\",\n      \"pagar\",\n      \"pago\",\n      \"cotizacion\",\n      \"presupuesto\"\n    ],\n    \"respuesta\": \"💰 Planes mensuales (precios incluyen IGV)\\n• Básico – S/ 490: hasta 25 usuarios, tickets por Telegram, soporte 8x5.\\n• Profesional – S/ 1,290: hasta 100 usuarios, notas de voz con IA, dashboard Streamlit, 5 sensores IoT, soporte 12x6.\\n• Empresarial – desde S/ 2,990: usuarios ilimitados, IoT ilimitado con Grafana, SLA de 1 hora, soporte 24x7.\\nImplementación única: S/ 800 (gratis en el plan Empresarial). Aceptamos transferencia, tarjeta y factura a 30 días.\"\n  },\n  {\n    \"intencion\": \"ubicacion\",\n    \"palabras_clave\": [\n      \"ubicacion\",\n      \"ubicados\",\n      \"direccion\",\n      \"donde\",\n      \"oficina\",\n      \"local\",\n      \"llegar\",\n      \"mapa\",\n      \"sede\"\n    ],\n    \"respuesta\": \"📍 Nuestra oficina\\nAv. Ejemplo Empresarial 1250, piso 7, San Isidro, Lima (dirección ficticia del caso académico).\\nAtendemos de forma remota a todo el Perú y hacemos visitas técnicas en Lima Metropolitana.\"\n  },\n  {\n    \"intencion\": \"servicios\",\n    \"palabras_clave\": [\n      \"servicio\",\n      \"servicios\",\n      \"ofrecen\",\n      \"hacen\",\n      \"incluye\",\n      \"funciona\",\n      \"producto\",\n      \"iot\",\n      \"sensor\",\n      \"telegram\",\n      \"dashboard\",\n      \"grafana\",\n      \"ia\"\n    ],\n    \"respuesta\": \"🛠️ Servicios de OmniDesk\\n1. Mesa de ayuda omnicanal: tus empleados reportan incidencias por Telegram (texto o voz).\\n2. Clasificación automática con IA (categoría y urgencia) y guardarraíl de seguridad ante humo o fuego.\\n3. Dashboard para técnicos (Streamlit) con KPIs, chat y reportes CSV.\\n4. Monitoreo IoT de temperatura de servidores (MQTT + Grafana) con alertas por correo.\\n5. Reporte diario automático para gerencia.\"\n  },\n  {\n    \"intencion\": \"sla\",\n    \"palabras_clave\": [\n      \"sla\",\n      \"demora\",\n      \"tiempo de respuesta\",\n      \"rapido\",\n      \"urgente\",\n      \"garantia\",\n      \"tardan\"\n    ],\n    \"respuesta\": \"⏱️ Tiempos de respuesta (SLA)\\n• Urgencia Alta: 1 h (Empresarial), 2 h (Profesional), 4 h (Básico).\\n• Urgencia Media: 8 h hábiles.  • Urgencia Baja: 24 h hábiles.\\nLas emergencias físicas (humo, fuego) se escalan de inmediato en todos los planes.\"\n  },\n  {\n    \"intencion\": \"demo\",\n    \"palabras_clave\": [\n      \"demo\",\n      \"prueba\",\n      \"gratis\",\n      \"agendar\",\n      \"cita\",\n      \"reunion\",\n      \"asesor\",\n      \"contratar\",\n      \"contacto\",\n      \"telefono\",\n      \"correo\",\n      \"whatsapp\"\n    ],\n    \"respuesta\": \"📅 Agenda una demo gratuita\\nOfrecemos 14 días de prueba sin costo. Escríbenos a ventas@omnidesk-demo.pe o llama al (01) 000-0000 (datos ficticios) indicando tu empresa, número de usuarios y un horario. Un asesor te confirmará en menos de 24 h.\"\n  }\n];\nconst SALUDOS = [\"/start\", \"hola\", \"buenas\", \"buenos dias\", \"buenas tardes\", \"buenas noches\", \"menu\", \"inicio\", \"hey\"];\n\nconst t = $json.normalizado;\nlet tipo = 'ia';            // por defecto la consulta se deriva al agente de IA\nlet intencion = null;\nlet respuesta = null;\nlet puntaje = 0;\n\nif (!$json.esTexto) {\n  tipo = 'vacio';           // voz, foto, sticker o mensaje vacío\n} else if (SALUDOS.some(s => t === s || t.startsWith(s + ' ')) && t.split(' ').length <= 4) {\n  tipo = 'saludo';\n} else {\n  // a) Filtrar palabras clave: se cuenta cuántas palabras de cada fila aparecen en el mensaje\n  //    (una palabra coincide si el término del usuario empieza con ella: \"plan\" → \"planes\")\n  const tokens = t.split(' ');\n  for (const fila of TABLA_FAQ) {\n    const aciertos = fila.palabras_clave.filter(p =>\n      p.includes(' ') ? t.includes(p) : tokens.some(w => w.startsWith(p))\n    ).length;\n    if (aciertos > puntaje) { puntaje = aciertos; intencion = fila.intencion; respuesta = fila.respuesta; }\n  }\n  // b) Un mensaje corto con coincidencia se responde con la tabla; uno largo o\n  //    con varias preguntas se deriva a la IA para una respuesta personalizada.\n  const palabras = t.split(' ').length;\n  const esSeguimiento = /^(y|entonces|pero|y si)\\s/.test(t);   // \"¿y el plan…?\" usa la memoria de la IA\n  if (puntaje >= 1 && palabras <= 8 && !esSeguimiento) tipo = 'faq';\n}\n\n// Contexto completo para el agente de IA (se le pasa la misma tabla para que no invente datos)\nconst contexto = TABLA_FAQ.map(f => `[${f.intencion.toUpperCase()}]\\n${f.respuesta}`).join('\\n\\n');\n\nreturn [{ json: { ...$json, tipo, intencion, respuesta, puntaje, contexto } }];"
+      },
+      "id": "6ebfbcf8-fb8f-473f-aa8c-de231e6f4d6f",
+      "name": "Filtrar palabras clave y buscar en tabla FAQ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "57d4bc41-d690-4916-9339-f5912e5563eb",
+                    "leftValue": "={{ $json.tipo }}",
+                    "rightValue": "saludo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Saludo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "fda93045-06f2-49ab-911c-fdf3206cae4d",
+                    "leftValue": "={{ $json.tipo }}",
+                    "rightValue": "faq",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FAQ directa"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "e95e6708-0e11-4401-9ae1-780015fc5ab6",
+                    "leftValue": "={{ $json.tipo }}",
+                    "rightValue": "vacio",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No es texto"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Consulta abierta → IA"
+        }
+      },
+      "id": "59da32b3-4577-4378-b3a1-0b64207d6354",
+      "name": "Enrutar por intención",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        688,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar mensaje').item.json.chatId }}",
+        "text": "={{ '👋 ¡Hola, ' + $json.nombre + '! Soy Omni, el asistente virtual de OmniDesk Solutions.' }}\nPuedo ayudarte con:\n🕘 Horarios   💰 Precios y planes\n📍 Ubicación   🛠️ Servicios\n⏱️ Tiempos de respuesta   📅 Agendar una demo\n\nEscríbeme tu pregunta con tus palabras, por ejemplo: \"¿Qué plan me conviene para 60 empleados?\"",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🕘 Horarios",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "💰 Precios",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📍 Ubicación",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "🛠️ Servicios",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📅 Agendar demo",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5d188960-5ff5-4f95-989a-007d2a186ac3",
+      "name": "Enviar bienvenida y menú",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        0
+      ],
+      "webhookId": "f1e15e4b-dd5e-4014-a7af-ecddcbefbe09",
+      "credentials": {
+        "telegramApi": {
+          "id": "P6QaXGH4eE4lCYP3",
+          "name": "Telegram OmniDesk FAQ"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar mensaje').item.json.chatId }}",
+        "text": "={{ $json.respuesta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f83cd814-76bf-4791-b66a-96933097213b",
+      "name": "Enviar respuesta de la tabla FAQ",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        192
+      ],
+      "webhookId": "51e8c00f-b5fa-417a-a138-0ad5a46d28ee",
+      "credentials": {
+        "telegramApi": {
+          "id": "P6QaXGH4eE4lCYP3",
+          "name": "Telegram OmniDesk FAQ"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar mensaje').item.json.chatId }}",
+        "text": "🤔 Disculpa, no logré entender tu consulta o no está relacionada con OmniDesk.\nPor ahora solo leo mensajes de texto. Prueba con: horarios, precios, ubicación, servicios, SLA o demo.",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🕘 Horarios",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "💰 Precios",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📍 Ubicación",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "🛠️ Servicios",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📅 Agendar demo",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "43730d62-a2b0-41c8-ad3b-313ff6a2331b",
+      "name": "Enviar mensaje predeterminado",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1504,
+        384
+      ],
+      "webhookId": "c7a72dcd-7b37-45c8-9cf9-5b5c7c0971eb",
+      "credentials": {
+        "telegramApi": {
+          "id": "P6QaXGH4eE4lCYP3",
+          "name": "Telegram OmniDesk FAQ"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.texto }}",
+        "options": {
+          "systemMessage": "=Eres \"Omni\", el asistente virtual comercial de OmniDesk Solutions S.A.C., empresa peruana (caso académico) que ofrece una mesa de ayuda TI omnicanal con IA y monitoreo IoT para empresas.\n\nOBJETIVO: responder dudas de potenciales clientes sobre horarios, precios y planes, ubicación, servicios, tiempos de respuesta (SLA) y cómo agendar una demo.\n\nREGLAS:\n1. Responde SOLO con la información de la BASE DE CONOCIMIENTO. No inventes precios, direcciones, descuentos ni funcionalidades.\n2. Si el usuario pregunta varias cosas, responde cada una de forma ordenada.\n3. Si te piden recomendar un plan, pregunta o usa el número de usuarios y el horario que necesitan, y justifica con los datos de la base.\n4. Tono: profesional, cercano y en español peruano neutro. Tutea al usuario y usa su nombre: {{ $('Normalizar mensaje').item.json.nombre }}.\n5. Máximo 120 palabras. Texto plano con viñetas \"•\" y como mucho 2 emojis. No uses Markdown (*, #, _).\n6. Si el usuario reporta una falla técnica de su empresa (no puedo entrar, se cayó la red, etc.), indícale que la reporte en el bot de soporte de OmniDesk, donde se genera su ticket.\n7. Si la pregunta no tiene relación con OmniDesk (por ejemplo deportes, tareas, política) o no se entiende, responde EXACTAMENTE con la palabra: NO_ENTIENDO\n\nBASE DE CONOCIMIENTO:\n{{ $('Filtrar palabras clave y buscar en tabla FAQ').item.json.contexto }}"
+        }
+      },
+      "id": "735262cd-781d-4bc5-9191-e3023934bde5",
+      "name": "Agente IA OmniDesk (Gemini)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        960,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {
+          "maxOutputTokens": 2048,
+          "temperature": 0.3
+        }
+      },
+      "id": "fc8d5a02-407c-4a18-bb6a-5b5dad3c279e",
+      "name": "Modelo Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        912,
+        784
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "H1qrUOCNpmHgMWOW",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalizar mensaje').item.json.chatId }}",
+        "contextWindowLength": 6
+      },
+      "id": "92564021-e5f5-4eba-ab23-6a16d2a5ec9c",
+      "name": "Memoria de conversación",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1072,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "71473e6f-e889-4d3d-9acb-1826d2d628b4",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "NO_ENTIENDO",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2f1bdec8-5aa6-4b6b-9450-440d7c5423ac",
+      "name": "¿La IA no entendió?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1264,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar mensaje').item.json.chatId }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a0d2917f-5a07-4bd4-ae05-55be98dc1c95",
+      "name": "Enviar respuesta de la IA",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1504,
+        640
+      ],
+      "webhookId": "359b3154-cbc2-4f8c-a00d-7c800102672e",
+      "credentials": {
+        "telegramApi": {
+          "id": "P6QaXGH4eE4lCYP3",
+          "name": "Telegram OmniDesk FAQ"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Normalizar mensaje').item.json.chatId }}",
+        "text": "¿Deseas agendar una demo gratuita? 📅 ¿Puedo ayudarte con otra consulta?\nSi tienes una incidencia técnica en tu empresa, repórtala en nuestro bot de soporte OmniDesk.",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🕘 Horarios",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "💰 Precios",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📍 Ubicación",
+                    "additionalFields": {}
+                  },
+                  {
+                    "text": "🛠️ Servicios",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📅 Agendar demo",
+                    "additionalFields": {}
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b292b196-c407-4034-aab2-2f37c51f4262",
+      "name": "Enviar mensaje de cierre",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        304
+      ],
+      "webhookId": "43b7efb0-6cee-48d4-baab-d798be5b5970",
+      "credentials": {
+        "telegramApi": {
+          "id": "P6QaXGH4eE4lCYP3",
+          "name": "Telegram OmniDesk FAQ"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Entrada\nEl **Telegram Trigger** registra el webhook en Telegram (BotFather token) y recibe cada mensaje. Luego se normaliza el texto: minúsculas, sin tildes ni signos.",
+        "height": 200,
+        "width": 460,
+        "color": 3
+      },
+      "id": "4129f8c8-8497-4c9e-9c61-731d7431254e",
+      "name": "Nota 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Filtro de palabras clave + tabla FAQ\nLa tabla de datos (6 intenciones) vive dentro del nodo Code. Se cuenta cuántas palabras clave coinciden. Mensaje corto con coincidencia → respuesta oficial de la tabla (sin costo de IA).",
+        "height": 200,
+        "width": 460,
+        "color": 4
+      },
+      "id": "2a3200e9-5f2d-4b42-a242-eae8d29a12ec",
+      "name": "Nota 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        384,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Agente de IA\nConsultas abiertas o complejas van al **AI Agent** con Gemini. El prompt de sistema contiene la misma tabla como base de conocimiento, para que no invente datos. La memoria guarda los últimos 6 mensajes por chat.",
+        "height": 200,
+        "width": 520,
+        "color": 5
+      },
+      "id": "6a683563-60b1-4d5f-be93-ad8b811d536a",
+      "name": "Nota 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        896,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Respuesta predeterminada y cierre\nSi el mensaje no es texto o la IA devuelve NO_ENTIENDO se envía un mensaje predeterminado con el menú. Toda respuesta válida termina con el mensaje de cierre.",
+        "height": 200,
+        "width": 480,
+        "color": 6
+      },
+      "id": "49dd3288-cf77-40e0-b525-a2d8fc7f9816",
+      "name": "Nota 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        64
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram: recibir mensaje": {
+      "main": [
+        [
+          {
+            "node": "Normalizar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Filtrar palabras clave y buscar en tabla FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar palabras clave y buscar en tabla FAQ": {
+      "main": [
+        [
+          {
+            "node": "Enrutar por intención",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar por intención": {
+      "main": [
+        [
+          {
+            "node": "Enviar bienvenida y menú",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar respuesta de la tabla FAQ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar mensaje predeterminado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agente IA OmniDesk (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar respuesta de la tabla FAQ": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensaje de cierre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente IA OmniDesk (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "¿La IA no entendió?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿La IA no entendió?": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensaje predeterminado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar respuesta de la IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar respuesta de la IA": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensaje de cierre",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo Google Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente IA OmniDesk (Gemini)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de conversación": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente IA OmniDesk (Gemini)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Lima",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "729f6656-9b73-4c5a-ae14-135d6e536fb3",
+  "activeVersionId": "729f6656-9b73-4c5a-ae14-135d6e536fb3",
+  "versionCounter": 5,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "versionMetadata": {
+    "name": "Version 729f6656",
+    "description": ""
+  }
+}

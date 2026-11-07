@@ -14,3 +14,9 @@ __pycache__/
 # SQLite WAL
 *.db-wal
 *.db-shm
+
+# TA4 - salidas del bot RPA
+rpa_sunat/evidencias/
+rpa_sunat/resultados_ruc_*.xlsx
+rpa_sunat/*.log
+rpa_sunat/.perfil_navegador/
