@@ -1,0 +1,417 @@
+{
+  "uid": "omnidesk-iot",
+  "title": "OmniDesk · Gemelo digital del data center",
+  "tags": [
+    "omnidesk",
+    "iot"
+  ],
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Temperatura por servidor (°C) · umbral 32 °C",
+      "gridPos": {
+        "h": 10,
+        "w": 16,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "omnidesk-sqlite"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "omnidesk-sqlite"
+          },
+          "queryText": "SELECT CAST(strftime('%s', fecha) AS INTEGER) AS time, servidor, temperatura FROM iot_metrics WHERE CAST(strftime('%s', fecha) AS INTEGER) BETWEEN $__from / 1000 AND $__to / 1000 ORDER BY time",
+          "rawQueryText": "SELECT CAST(strftime('%s', fecha) AS INTEGER) AS time, servidor, temperatura FROM iot_metrics WHERE CAST(strftime('%s', fecha) AS INTEGER) BETWEEN $__from / 1000 AND $__to / 1000 ORDER BY time",
+          "queryType": "time series",
+          "timeColumns": [
+            "time"
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": 20,
+          "max": 40,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 32
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line+area"
+            },
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "bargauge",
+      "title": "Última lectura por rack",
+      "gridPos": {
+        "h": 10,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "omnidesk-sqlite"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "omnidesk-sqlite"
+          },
+          "queryText": "SELECT servidor, temperatura FROM iot_metrics WHERE id IN (SELECT MAX(id) FROM iot_metrics GROUP BY servidor) ORDER BY servidor",
+          "rawQueryText": "SELECT servidor, temperatura FROM iot_metrics WHERE id IN (SELECT MAX(id) FROM iot_metrics GROUP BY servidor) ORDER BY servidor",
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": 20,
+          "max": 40,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 32
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^temperatura$/"
+        },
+        "showUnfilled": true
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Temperatura máxima actual",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 0,
+        "y": 10
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "omnidesk-sqlite"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "omnidesk-sqlite"
+          },
+          "queryText": "SELECT MAX(temperatura) AS temperatura FROM iot_metrics WHERE id IN (SELECT MAX(id) FROM iot_metrics GROUP BY servidor)",
+          "rawQueryText": "SELECT MAX(temperatura) AS temperatura FROM iot_metrics WHERE id IN (SELECT MAX(id) FROM iot_metrics GROUP BY servidor)",
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 32
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Lecturas en alerta (última hora)",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 10
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "omnidesk-sqlite"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "omnidesk-sqlite"
+          },
+          "queryText": "SELECT COUNT(*) AS alertas FROM iot_metrics WHERE alerta = 1 AND CAST(strftime('%s', fecha) AS INTEGER) >= CAST(strftime('%s','now') AS INTEGER) - 3600",
+          "rawQueryText": "SELECT COUNT(*) AS alertas FROM iot_metrics WHERE alerta = 1 AND CAST(strftime('%s', fecha) AS INTEGER) >= CAST(strftime('%s','now') AS INTEGER) - 3600",
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Tickets IoT abiertos",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 12,
+        "y": 10
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "omnidesk-sqlite"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "omnidesk-sqlite"
+          },
+          "queryText": "SELECT COUNT(*) AS abiertos FROM tickets WHERE user_id LIKE 'iot:%' AND estado <> 'Resuelto'",
+          "rawQueryText": "SELECT COUNT(*) AS abiertos FROM tickets WHERE user_id LIKE 'iot:%' AND estado <> 'Resuelto'",
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Tickets totales (todos los canales)",
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 18,
+        "y": 10
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "omnidesk-sqlite"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "omnidesk-sqlite"
+          },
+          "queryText": "SELECT COUNT(*) AS tickets FROM tickets",
+          "rawQueryText": "SELECT COUNT(*) AS tickets FROM tickets",
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Últimos tickets generados por alertas IoT",
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      },
+      "datasource": {
+        "type": "frser-sqlite-datasource",
+        "uid": "omnidesk-sqlite"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "frser-sqlite-datasource",
+            "uid": "omnidesk-sqlite"
+          },
+          "queryText": "SELECT id AS ticket, username AS origen, urgencia, estado, fecha, descripcion FROM tickets WHERE user_id LIKE 'iot:%' ORDER BY id DESC LIMIT 15",
+          "rawQueryText": "SELECT id AS ticket, username AS origen, urgencia, estado, fecha, descripcion FROM tickets WHERE user_id LIKE 'iot:%' ORDER BY id DESC LIMIT 15",
+          "queryType": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

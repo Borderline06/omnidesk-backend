@@ -1,0 +1,13 @@
+.git
+.github
+venv
+env
+.env
+__pycache__
+*.pyc
+*.db
+*.db-wal
+*.db-shm
+reporte_automatizado.csv
+rpa_sunat/
+tests/resultados_eval_ia.csv

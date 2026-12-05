@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     ports:
       - "1883:1883"     # MQTT
-      - "8083:8083"     # MQTT sobre WebSocket
+      - "8083:8083"     # MQTT sobre WebSocket (lo usa la sede VR: ws://localhost:8083/mqtt)
       - "18083:18083"   # Dashboard EMQX (usuario: admin / contraseña: public)
     volumes:
       - emqx_data:/opt/emqx/data
@@ -19,6 +19,8 @@ services:
   # Bot de Telegram + suscriptor MQTT: escribe tickets y lecturas IoT en omnidesk.db
   bot:
     build: .
+    # Imagen que publica el pipeline CI/CD; en otra PC: docker compose pull bot iot-simulator && docker compose up -d --no-build
+    image: ghcr.io/borderline06/omnidesk-backend:latest
     container_name: omnidesk-bot
     restart: unless-stopped
     env_file: .env
@@ -35,6 +37,7 @@ services:
   # Publica la temperatura simulada por MQTT; el bot (suscriptor) la guarda en la BD
   iot-simulator:
     build: .
+    image: ghcr.io/borderline06/omnidesk-backend:latest
     container_name: omnidesk-iot-simulator
     restart: unless-stopped
     command: ["python", "-m", "core.iot_simulator"]

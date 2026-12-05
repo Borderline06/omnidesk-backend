@@ -20,3 +20,8 @@ rpa_sunat/evidencias/
 rpa_sunat/resultados_ruc_*.xlsx
 rpa_sunat/*.log
 rpa_sunat/.perfil_navegador/
+
+# Base de datos local (puede contener mensajes reales de Telegram)
+*.db
+*.db-shm
+*.db-wal
