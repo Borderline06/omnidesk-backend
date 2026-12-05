@@ -1,3 +1,4 @@
+import asyncio
 import os
 import logging
 import re
@@ -67,9 +68,18 @@ def _normalizar_categoria(valor):
             return categoria
     return "Soporte General"
 
+# Tiempo máximo de espera por respuesta de Gemini. Si se supera, se lanza TimeoutError y cada
+# función usa su respaldo local (en la evaluación de la IA una llamada quedó colgada 600 s).
+IA_TIMEOUT = float(os.getenv("IA_TIMEOUT", "20"))
+
+
+async def _llamar_modelo(contenido):
+    return await asyncio.wait_for(model.generate_content_async(contenido), timeout=IA_TIMEOUT)
+
+
 async def generar_contenido_ia(contenido):
     """Llamada única a Gemini (texto o texto+audio) reutilizada por los handlers."""
-    response = await model.generate_content_async(contenido)
+    response = await _llamar_modelo(contenido)
     return response.text
 
 def usuario_pide_tecnico(texto):
@@ -113,7 +123,7 @@ async def es_nuevo_incidente(descripcion_actual, mensaje):
             "un problema nuevo y NO para seguimiento.\n"
             f"Ticket abierto: {descripcion_actual}\nMensaje nuevo: {mensaje}"
         )
-        response = await model.generate_content_async(prompt)
+        response = await _llamar_modelo(prompt)
         return response.text.strip().upper().startswith('SI')
     except Exception as e:
         logger.error(f"Fallo al comparar el nuevo incidente: {e}")
@@ -140,7 +150,7 @@ async def requiere_intervencion_tecnica(texto):
             "un bot no puede realizar. En los demás casos responde NO.\n"
             f"Mensaje del usuario: {texto}"
         )
-        response = await model.generate_content_async(prompt)
+        response = await _llamar_modelo(prompt)
         return response.text.strip().upper().startswith('SI')
     except Exception as e:
         logger.error(f"Fallo al detectar escalamiento: {e}")

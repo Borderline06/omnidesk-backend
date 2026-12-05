@@ -83,3 +83,17 @@ def test_parseo_mqtt():
     assert _parsear_mensaje(b"25.5") == ("SRV-01", 25.5)
     assert _parsear_mensaje(b"basura") is None
     assert _parsear_mensaje(b'{"temperatura": "x"}') is None
+
+
+def test_timeout_de_gemini_activa_el_respaldo(monkeypatch):
+    """Si Gemini no responde dentro de IA_TIMEOUT, el incidente se clasifica igual con el respaldo local."""
+    import asyncio
+    from core import ai_service
+
+    async def colgado(_):
+        await asyncio.sleep(5)
+
+    monkeypatch.setattr(ai_service, "IA_TIMEOUT", 0.05)
+    monkeypatch.setattr(ai_service.model, "generate_content_async", colgado)
+    categoria, urgencia, instruccion = asyncio.run(ai_service.analizar_incidente_ia("Hay humo en el servidor"))
+    assert urgencia == "Alta" and instruccion
